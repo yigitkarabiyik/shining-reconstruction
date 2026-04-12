@@ -11,7 +11,7 @@ const Home = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('http://localhost:5005/api/products')
+    fetch('/api/products')
       .then(res => res.json())
       .then(data => {
         setProducts(data);
@@ -84,7 +84,7 @@ const Home = () => {
                     <div className="aspect-square w-full mb-8 relative">
                       <div className="absolute inset-0 bg-clinical-500/10 rounded-full blur-2xl group-hover:bg-clinical-500/20 transition-colors" />
                       <img
-                        src={product.image.startsWith('/') ? `http://localhost:5005${product.image}` : product.image}
+                        src={product.image.startsWith('/') ? `${product.image}` : product.image}
                         alt={product.title}
                         className="w-full h-full object-contain relative z-10 drop-shadow-2xl transition-transform duration-500 group-hover:scale-110"
                       />

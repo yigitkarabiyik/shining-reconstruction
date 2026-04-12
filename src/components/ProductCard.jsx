@@ -13,7 +13,7 @@ const ProductCard = ({ id, image, title, description, delay }) => {
     >
       <div className="w-full aspect-square bg-clinical-50/50 rounded-2xl flex items-center justify-center mb-8 group-hover:scale-105 transition-transform duration-500 overflow-hidden p-4">
         <img
-          src={image.startsWith('/') ? `http://localhost:5005${image}` : image}
+          src={image.startsWith('/') ? `${image}` : image}
           alt={title}
           className="w-full h-full object-contain drop-shadow-2xl"
         />

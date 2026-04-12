@@ -2,17 +2,19 @@ const { initDb } = require('./db');
 const bcrypt = require('bcryptjs');
 
 async function seed() {
-    const db = await initDb();
+    const db = initDb();
 
     // Seed Admin User
     const adminUsername = 'REDACTED';
     const adminPassword = 'REDACTED';
     const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
-    await db.run(
-        'INSERT OR REPLACE INTO users (username, password) VALUES (?, ?)',
-        [adminUsername, hashedPassword]
-    );
+    // Hard-force update every time the container starts to avoid sync issues
+    db.prepare('DELETE FROM users').run();
+    db.prepare(
+        'INSERT INTO users (username, password) VALUES (?, ?)'
+    ).run(adminUsername, hashedPassword);
+    console.log(`Admin user updated to ${adminUsername} with new password.`);
 
     // Seed Products
     const products = [
@@ -109,11 +111,9 @@ async function seed() {
         }
     ];
 
+    const insert = db.prepare('INSERT OR IGNORE INTO products (id, category, title, image, description) VALUES (?, ?, ?, ?, ?)');
     for (const p of products) {
-        await db.run(
-            'INSERT OR IGNORE INTO products (id, category, title, image, description) VALUES (?, ?, ?, ?, ?)',
-            [p.id, p.category, p.title, p.image, p.description]
-        );
+        insert.run(p.id, p.category, p.title, p.image, p.description);
     }
 
     console.log('Database seeded successfully.');

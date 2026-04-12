@@ -1,17 +1,13 @@
-const sqlite3 = require('sqlite3');
-const { open } = require('sqlite');
+const Database = require('better-sqlite3');
 const path = require('path');
 const fs = require('fs');
 
 const dbPath = path.resolve(__dirname, 'data', 'database.sqlite');
 
-async function initDb() {
-    const db = await open({
-        filename: dbPath,
-        driver: sqlite3.Database
-    });
+function initDb() {
+    const db = new Database(dbPath);
 
-    await db.exec(`
+    db.exec(`
         CREATE TABLE IF NOT EXISTS products (
             id TEXT PRIMARY KEY,
             category TEXT NOT NULL,

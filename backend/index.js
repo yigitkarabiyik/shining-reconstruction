@@ -38,18 +38,15 @@ const authenticateToken = (req, res, next) => {
     });
 };
 
-// Routes
-let db;
-initDb().then(database => {
-    db = database;
-    app.listen(PORT, () => console.log(`Backend running on port ${PORT}`));
-});
+// Database Initialization (Synchronous for better-sqlite3)
+const db = initDb();
+app.listen(PORT, () => console.log(`Backend running on port ${PORT}`));
 
 // Public: Get Active Products
-app.get('/api/products', async (req, res) => {
+app.get('/api/products', (req, res) => {
     try {
-        const products = await db.all('SELECT * FROM products WHERE active = 1');
-        res.json(products);
+        const rows = db.prepare('SELECT * FROM products WHERE active = 1').all();
+        res.json(rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -59,7 +56,7 @@ app.get('/api/products', async (req, res) => {
 app.post('/api/auth/login', async (req, res) => {
     const { username, password } = req.body;
     try {
-        const user = await db.get('SELECT * FROM users WHERE username = ?', [username]);
+        const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
         if (!user) return res.status(401).json({ message: 'Invalid credentials' });
 
         const validPassword = await bcrypt.compare(password, user.password);
@@ -73,23 +70,22 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // Admin: Get All Products
-app.get('/api/admin/products', authenticateToken, async (req, res) => {
+app.get('/api/admin/products', authenticateToken, (req, res) => {
     try {
-        const products = await db.all('SELECT * FROM products');
-        res.json(products);
+        const rows = db.prepare('SELECT * FROM products').all();
+        res.json(rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
 // Admin: Create Product
-app.post('/api/admin/products', authenticateToken, async (req, res) => {
+app.post('/api/admin/products', authenticateToken, (req, res) => {
     const { id, category, title, image, description, active } = req.body;
     try {
-        await db.run(
-            'INSERT INTO products (id, category, title, image, description, active) VALUES (?, ?, ?, ?, ?, ?)',
-            [id, category, title, image, description, active === undefined ? 1 : active]
-        );
+        db.prepare(
+            'INSERT INTO products (id, category, title, image, description, active) VALUES (?, ?, ?, ?, ?, ?)'
+        ).run(id, category, title, image, description, active === undefined ? 1 : active);
         res.status(201).json({ message: 'Product created' });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -97,14 +93,13 @@ app.post('/api/admin/products', authenticateToken, async (req, res) => {
 });
 
 // Admin: Update Product
-app.put('/api/admin/products/:id', authenticateToken, async (req, res) => {
+app.put('/api/admin/products/:id', authenticateToken, (req, res) => {
     const { id } = req.params;
     const { category, title, image, description, active } = req.body;
     try {
-        await db.run(
-            'UPDATE products SET category = ?, title = ?, image = ?, description = ?, active = ? WHERE id = ?',
-            [category, title, image, description, active, id]
-        );
+        db.prepare(
+            'UPDATE products SET category = ?, title = ?, image = ?, description = ?, active = ? WHERE id = ?'
+        ).run(category, title, image, description, active, id);
         res.json({ message: 'Product updated' });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -112,10 +107,10 @@ app.put('/api/admin/products/:id', authenticateToken, async (req, res) => {
 });
 
 // Admin: Delete Product
-app.delete('/api/admin/products/:id', authenticateToken, async (req, res) => {
+app.delete('/api/admin/products/:id', authenticateToken, (req, res) => {
     const { id } = req.params;
     try {
-        await db.run('DELETE FROM products WHERE id = ?', [id]);
+        db.prepare('DELETE FROM products WHERE id = ?').run(id);
         res.json({ message: 'Product deleted' });
     } catch (err) {
         res.status(500).json({ error: err.message });

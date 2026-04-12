@@ -9,7 +9,7 @@ const ProductsList = () => {
   const categories = ["Ağız İçi Tarayıcılar", "Yüz Tarayıcı", "ChairSide"];
 
   useEffect(() => {
-    fetch('http://localhost:5005/api/products')
+    fetch('/api/products')
       .then(res => res.json())
       .then(data => {
         setProducts(data);

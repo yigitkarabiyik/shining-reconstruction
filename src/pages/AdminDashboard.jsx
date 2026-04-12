@@ -35,7 +35,7 @@ const AdminDashboard = () => {
 
   const fetchProducts = async () => {
     try {
-      const response = await fetch('http://localhost:5005/api/admin/products', {
+      const response = await fetch('/api/admin/products', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -65,7 +65,7 @@ const AdminDashboard = () => {
     data.append('image', file);
 
     try {
-      const response = await fetch('http://localhost:5005/api/admin/upload', {
+      const response = await fetch('/api/admin/upload', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
         body: data
@@ -82,8 +82,8 @@ const AdminDashboard = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const url = isEditing 
-      ? `http://localhost:5005/api/admin/products/${isEditing}` 
-      : 'http://localhost:5005/api/admin/products';
+      ? `/api/admin/products/${isEditing}` 
+      : '/api/admin/products';
     
     const method = isEditing ? 'PUT' : 'POST';
 
@@ -117,7 +117,7 @@ const AdminDashboard = () => {
   const handleDelete = async (id) => {
     if (!window.confirm('Bu ürünü silmek istediğinize emin misiniz?')) return;
     try {
-      const response = await fetch(`http://localhost:5005/api/admin/products/${id}`, {
+      const response = await fetch(`/api/admin/products/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -129,7 +129,7 @@ const AdminDashboard = () => {
 
   const toggleVisibility = async (product) => {
     try {
-      const response = await fetch(`http://localhost:5005/api/admin/products/${product.id}`, {
+      const response = await fetch(`/api/admin/products/${product.id}`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',
@@ -260,7 +260,7 @@ const AdminDashboard = () => {
                       <div className="w-20 h-20 bg-slate-100 rounded-xl flex items-center justify-center overflow-hidden border border-slate-200">
                         {formData.image ? (
                           <img 
-                            src={formData.image.startsWith('/') ? `http://localhost:5005${formData.image}` : formData.image} 
+                            src={formData.image.startsWith('/') ? `${formData.image}` : formData.image} 
                             className="w-full h-full object-contain" 
                           />
                         ) : (
@@ -323,7 +323,7 @@ const AdminDashboard = () => {
                     <td className="px-8 py-4">
                       <div className="w-16 h-16 bg-slate-100 rounded-xl overflow-hidden p-2 border border-slate-200">
                         <img 
-                          src={product.image.startsWith('/') ? `http://localhost:5005${product.image}` : product.image} 
+                          src={product.image.startsWith('/') ? `${product.image}` : product.image} 
                           className="w-full h-full object-contain" 
                           alt={product.title} 
                         />

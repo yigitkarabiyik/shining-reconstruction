@@ -10,7 +10,7 @@ const ProductDetail = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    fetch('http://localhost:5005/api/products')
+    fetch('/api/products')
       .then(res => res.json())
       .then(data => {
         const p = data.find((item) => item.id === id);
@@ -83,7 +83,7 @@ const ProductDetail = () => {
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: 0.2 }}
-                src={product.image.startsWith('/') ? `http://localhost:5005${product.image}` : product.image}
+                src={product.image.startsWith('/') ? `${product.image}` : product.image}
                 alt={product.title}
                 className="w-full h-full object-contain drop-shadow-2xl z-10 transform group-hover:scale-105 transition-transform duration-700"
               />
