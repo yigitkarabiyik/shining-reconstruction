@@ -2,7 +2,7 @@ const Database = require('better-sqlite3');
 const path = require('path');
 const fs = require('fs');
 
-const dbPath = path.resolve(__dirname, 'data', 'database.sqlite');
+const dbPath = path.resolve(__dirname, process.env.DB_PATH || 'data/database.sqlite');
 
 function initDb() {
     const db = new Database(dbPath);

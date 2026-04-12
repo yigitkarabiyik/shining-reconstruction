@@ -1,3 +1,4 @@
+require('dotenv').config({ path: process.env.ENV_FILE || '.env' });
 const { initDb } = require('./db');
 const bcrypt = require('bcryptjs');
 
@@ -5,8 +6,8 @@ async function seed() {
     const db = initDb();
 
     // Seed Admin User
-    const adminUsername = 'REDACTED';
-    const adminPassword = 'REDACTED';
+    const adminUsername = process.env.ADMIN_USER || 'REDACTED';
+    const adminPassword = process.env.ADMIN_PASS || 'REDACTED';
     const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
     // Hard-force update every time the container starts to avoid sync issues

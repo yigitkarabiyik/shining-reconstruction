@@ -1,25 +1,26 @@
 services:
-  shining-reconstruct:
-    build: .
-    container_name: shining-reconstruct-web
-    restart: unless-stopped
-    ports:
-      - "8085:80"
-    volumes:
-      - shared-uploads:/usr/share/nginx/html/uploads
-
   backend:
     build: ./backend
-    container_name: shining-reconstruct-backend
-    restart: unless-stopped
+    container_name: ${CONTAINER_NAME_BACKEND:-shining-backend}
     ports:
-      - "5005:5000"
-    environment:
-      - JWT_SECRET=REDACTED
-      - PORT=5000
+      - "${PORT_BACKEND:-5000}:5000"
     volumes:
       - ./backend/data:/app/data
       - shared-uploads:/app/uploads
+    environment:
+      - ENV_FILE=${ENV_FILE:-.env.develop}
+    restart: unless-stopped
+
+  frontend:
+    build: .
+    container_name: ${CONTAINER_NAME_FRONTEND:-shining-frontend}
+    ports:
+      - "${PORT_FRONTEND:-80}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
 
 volumes:
   shared-uploads:
+    external: true
+    name: shining-reconstruction_shared-uploads

@@ -1,3 +1,4 @@
+require('dotenv').config({ path: process.env.ENV_FILE || '.env' });
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
