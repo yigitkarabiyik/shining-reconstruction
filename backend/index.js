@@ -116,6 +116,22 @@ app.get('/api/admin/products', authenticateToken, (req, res) => {
     }
 });
 
+app.patch('/api/admin/products/reorder', authenticateToken, (req, res) => {
+    const { category_id, product_orders } = req.body;
+    try {
+        const transaction = db.transaction(() => {
+            const updateOrder = db.prepare('UPDATE product_categories SET display_order = ? WHERE product_id = ? AND category_id = ?');
+            product_orders.forEach(po => {
+                updateOrder.run(po.order, po.id, category_id);
+            });
+        });
+        transaction();
+        res.json({ message: 'Orders updated' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 app.post('/api/admin/products', authenticateToken, (req, res) => {
     const { id, title, image, description, active, category_ids } = req.body;
     try {
@@ -125,7 +141,11 @@ app.post('/api/admin/products', authenticateToken, (req, res) => {
             
             if (category_ids && Array.isArray(category_ids)) {
                 const insertLink = db.prepare('INSERT INTO product_categories (product_id, category_id, display_order) VALUES (?, ?, ?)');
-                category_ids.forEach(cat => insertLink.run(id, cat.id, cat.order || 0));
+                category_ids.forEach(cat => {
+                    const catId = typeof cat === 'object' ? cat.id : cat;
+                    const order = typeof cat === 'object' ? cat.order : 0;
+                    insertLink.run(id, catId, order);
+                });
             }
         });
         transaction();
@@ -146,7 +166,11 @@ app.put('/api/admin/products/:id', authenticateToken, (req, res) => {
             db.prepare('DELETE FROM product_categories WHERE product_id = ?').run(id);
             if (category_ids && Array.isArray(category_ids)) {
                 const insertLink = db.prepare('INSERT INTO product_categories (product_id, category_id, display_order) VALUES (?, ?, ?)');
-                category_ids.forEach(cat => insertLink.run(id, cat.id, cat.order || 0));
+                category_ids.forEach(cat => {
+                    const catId = typeof cat === 'object' ? cat.id : cat;
+                    const order = typeof cat === 'object' ? cat.order : 0;
+                    insertLink.run(id, catId, order);
+                });
             }
         });
         transaction();
