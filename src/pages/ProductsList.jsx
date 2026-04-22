@@ -63,7 +63,7 @@ const ProductsList = () => {
             animate={{ opacity: 1, y: 0 }}
             className="text-5xl font-extrabold text-slate-900 mb-6"
           >
-            Ürün Kataloğumuz
+            Hekimlerin En İdeal Ekosistemi
           </motion.h1>
           <div className="h-1.5 w-24 bg-clinical-600 mx-auto rounded-full mb-8" />
           <p className="text-xl text-slate-600 max-w-2xl mx-auto">
