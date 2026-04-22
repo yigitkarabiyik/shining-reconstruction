@@ -4,27 +4,29 @@ import { Link } from 'react-router-dom';
 import { MessageCircle, CheckCircle2, User, ChevronRight, Loader2 } from 'lucide-react';
 import Hero from '../components/Hero';
 
-import heroImage from '../assets/hero-shining.jpg';
-
 const Home = () => {
   const [products, setProducts] = useState([]);
+  const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/products')
-      .then(res => res.json())
-      .then(data => {
-        setProducts(data);
-        setLoading(false);
-      })
-      .catch(err => {
+    const fetchData = async () => {
+      try {
+        // Fetch only products in 'Ana Sayfa' category
+        const [prodRes, setRes] = await Promise.all([
+          fetch('/api/products?category=Ana%20Sayfa'),
+          fetch('/api/settings')
+        ]);
+        if (prodRes.ok) setProducts(await prodRes.json());
+        if (setRes.ok) setSettings(await setRes.json());
+      } catch (err) {
         console.error('Fetch error:', err);
+      } finally {
         setLoading(false);
-      });
+      }
+    };
+    fetchData();
   }, []);
-
-  const ecosystemIds = ["elite", "metismile-mr", "accufab-f1", "fabcure-n2", "fabwash"];
-  const ecosystemProducts = products.filter(p => ecosystemIds.includes(p.id));
 
   return (
     <main>
@@ -68,7 +70,7 @@ const Home = () => {
                 <div className="col-span-5 flex justify-center py-20">
                    <Loader2 className="animate-spin text-clinical-500" size={48} />
                 </div>
-              ) : ecosystemProducts.map((product, idx) => (
+              ) : products.map((product, idx) => (
                 <motion.div
                   key={product.id}
                   initial={{ opacity: 0, y: 30 }}
@@ -168,7 +170,7 @@ const Home = () => {
       {/* About Home Section */}
       <section id="about-home" className="py-32 px-6 bg-white overflow-hidden relative">
         <div className="absolute top-0 right-0 w-1/3 h-full opacity-[0.03] pointer-events-none">
-          <img src={heroImage} alt="Brand BG" className="w-full h-full object-cover" />
+          <img src={settings.about_home_image} alt="Brand BG" className="w-full h-full object-cover" />
         </div>
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-20">
           <motion.div
@@ -182,7 +184,7 @@ const Home = () => {
               <div className="absolute -inset-8 bg-gradient-to-tr from-clinical-100 to-transparent rounded-3xl blur-2xl opacity-50" />
               <div className="relative bg-white p-8 rounded-[3rem] border border-slate-200 shadow-2xl overflow-hidden group">
                 <img
-                  src={heroImage}
+                  src={settings.about_home_image}
                   alt="Idealdent Branding"
                   className="w-full h-full object-cover rounded-2xl transform group-hover:scale-105 transition-transform duration-1000"
                 />

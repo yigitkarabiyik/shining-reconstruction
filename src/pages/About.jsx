@@ -1,17 +1,23 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Award, User, CheckCircle2, Activity } from 'lucide-react';
 
-import heroImage from '../assets/hero-shining.jpg';
-import eliteImage from '../assets/products/elite-1.jpg';
-
 const About = () => {
+  const [settings, setSettings] = useState({});
+
+  useEffect(() => {
+    fetch('/api/settings')
+      .then(res => res.json())
+      .then(data => setSettings(data))
+      .catch(err => console.error('Settings fetch error:', err));
+  }, []);
+
   return (
     <section className="bg-white min-h-screen">
       <div className="relative pt-48 pb-24 px-6 overflow-hidden">
         <div className="absolute inset-0 z-0">
           <img
-            src={heroImage}
+            src={settings.hero_image}
             alt="Branding Background"
             className="w-full h-full object-cover opacity-10 blur-sm"
           />
@@ -111,15 +117,15 @@ const About = () => {
             <div className="absolute -inset-10 bg-gradient-to-tr from-clinical-200/50 to-blue-200/50 rounded-full blur-3xl opacity-50" />
             <div className="relative bg-white p-4 rounded-[4rem] border border-slate-200 shadow-2xl overflow-hidden group">
               <img
-                src={heroImage}
+                src={settings.about_page_image_1}
                 alt="Idealdent Branding"
                 className="w-full h-full object-cover rounded-[3rem] transform group-hover:scale-105 transition-transform duration-1000"
               />
               <motion.img
                 animate={{ y: [0, -20, 0] }}
                 transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-                src={eliteImage}
-                alt="Aoralscan Elite"
+                src={settings.about_page_image_2}
+                alt="Highlight Device"
                 className="absolute -bottom-10 -right-10 w-2/3 drop-shadow-[0_35px_35px_rgba(0,0,0,0.5)] z-20"
               />
             </div>

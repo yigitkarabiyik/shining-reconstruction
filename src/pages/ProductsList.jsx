@@ -5,21 +5,37 @@ import { Loader2 } from 'lucide-react';
 
 const ProductsList = () => {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const categories = ["Ağız İçi Tarayıcılar", "Yüz Tarayıcı", "ChairSide"];
 
   useEffect(() => {
-    fetch('/api/products')
-      .then(res => res.json())
-      .then(data => {
-        setProducts(data);
+    const fetchData = async () => {
+      try {
+        const [prodRes, catRes] = await Promise.all([
+          fetch('/api/products'),
+          fetch('/api/categories')
+        ]);
+        
+        if (prodRes.ok) setProducts(await prodRes.json());
+        if (catRes.ok) setCategories(await catRes.json());
+      } catch (err) {
+        console.error('Fetch error:', err);
+      } finally {
         setLoading(false);
-      })
-      .catch(err => {
-        console.error(err);
-        setLoading(false);
-      });
+      }
+    };
+    fetchData();
   }, []);
+
+  // Filter out "Ana Sayfa" and empty categories
+  const displayCategories = categories.filter(cat => 
+    cat.name !== 'Ana Sayfa' && 
+    products.some(p => {
+        if (!p.category_data) return false;
+        const ids = p.category_data.split(',').map(item => item.split(':')[0]);
+        return ids.includes(cat.id.toString());
+    })
+  );
 
   return (
     <section className="py-32 px-6 bg-slate-50 min-h-screen">
@@ -43,34 +59,40 @@ const ProductsList = () => {
             <Loader2 className="animate-spin text-clinical-600" size={64} />
           </div>
         ) : (
-          categories.map((category, catIdx) => (
-            <div key={category} className="mb-24">
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: catIdx * 0.1 }}
-                className="flex items-center gap-6 mb-12"
-              >
-                <h2 className="text-3xl font-bold text-slate-800 whitespace-nowrap">
-                  {category}
-                </h2>
-                <div className="h-px bg-slate-200 w-full" />
-              </motion.div>
+          displayCategories.map((category, catIdx) => {
+            const categoryProducts = products.filter((p) => {
+                if (!p.category_data) return false;
+                const ids = p.category_data.split(',').map(item => item.split(':')[0]);
+                return ids.includes(category.id.toString());
+            });
 
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                {products
-                  .filter((p) => p.category === category)
-                  .map((product, pIdx) => (
+            return (
+              <div key={category.id} className="mb-24">
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: catIdx * 0.1 }}
+                  className="flex items-center gap-6 mb-12"
+                >
+                  <h2 className="text-3xl font-bold text-slate-800 whitespace-nowrap">
+                    {category.name}
+                  </h2>
+                  <div className="h-px bg-slate-200 w-full" />
+                </motion.div>
+
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                  {categoryProducts.map((product, pIdx) => (
                     <ProductCard
                       key={product.id}
                       {...product}
                       delay={pIdx * 0.05}
                     />
                   ))}
+                </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </section>

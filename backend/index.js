@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 const { initDb } = require('./db');
 
 const app = express();
+const HOST = '0.0.0.0';
 const PORT = process.env.PORT || 5000;
 const SECRET_KEY = process.env.JWT_SECRET || 'REDACTED';
 
@@ -15,18 +16,12 @@ app.use(cors());
 app.use(express.json());
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Multer Config
 const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, 'uploads/');
-    },
-    filename: (req, file, cb) => {
-        cb(null, Date.now() + '-' + file.originalname);
-    }
+    destination: (req, file, cb) => cb(null, 'uploads/'),
+    filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
 });
 const upload = multer({ storage });
 
-// Middleware
 const authenticateToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
@@ -39,30 +34,64 @@ const authenticateToken = (req, res, next) => {
     });
 };
 
-// Database Initialization (Synchronous for better-sqlite3)
 const db = initDb();
-app.listen(PORT, () => console.log(`Backend running on port ${PORT}`));
 
-// Public: Get Active Products
+// --- PUBLIC ENDPOINTS ---
+
 app.get('/api/products', (req, res) => {
+    const { category } = req.query;
     try {
-        const rows = db.prepare('SELECT * FROM products WHERE active = 1').all();
+        let query = `
+            SELECT p.*, GROUP_CONCAT(c.id || ':' || pc.display_order) as category_data
+            FROM products p
+            LEFT JOIN product_categories pc ON p.id = pc.product_id
+            LEFT JOIN categories c ON pc.category_id = c.id
+            WHERE p.active = 1
+        `;
+        
+        let params = [];
+        if (category) {
+            query += ` AND p.id IN (SELECT product_id FROM product_categories pc JOIN categories c ON pc.category_id = c.id WHERE c.name = ?)`;
+            params.push(category);
+        }
+
+        query += ` GROUP BY p.id ORDER BY pc.display_order ASC`;
+        
+        const rows = db.prepare(query).all(...params);
         res.json(rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// Auth: Login
+app.get('/api/categories', (req, res) => {
+    try {
+        const rows = db.prepare('SELECT * FROM categories ORDER BY name ASC').all();
+        res.json(rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.get('/api/settings', (req, res) => {
+    try {
+        const rows = db.prepare('SELECT * FROM settings').all();
+        const settings = rows.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {});
+        res.json(settings);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// --- AUTH ---
+
 app.post('/api/auth/login', async (req, res) => {
     const { username, password } = req.body;
     try {
         const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
         if (!user) return res.status(401).json({ message: 'Invalid credentials' });
-
         const validPassword = await bcrypt.compare(password, user.password);
         if (!validPassword) return res.status(401).json({ message: 'Invalid credentials' });
-
         const token = jwt.sign({ id: user.id, username: user.username }, SECRET_KEY, { expiresIn: '8h' });
         res.json({ token });
     } catch (err) {
@@ -70,56 +99,109 @@ app.post('/api/auth/login', async (req, res) => {
     }
 });
 
-// Admin: Get All Products
+// --- ADMIN ENDPOINTS ---
+
 app.get('/api/admin/products', authenticateToken, (req, res) => {
     try {
-        const rows = db.prepare('SELECT * FROM products').all();
+        const rows = db.prepare(`
+            SELECT p.*, GROUP_CONCAT(c.id || ':' || pc.display_order) as category_data
+            FROM products p
+            LEFT JOIN product_categories pc ON p.id = pc.product_id
+            LEFT JOIN categories c ON pc.category_id = c.id
+            GROUP BY p.id
+        `).all();
         res.json(rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// Admin: Create Product
 app.post('/api/admin/products', authenticateToken, (req, res) => {
-    const { id, category, title, image, description, active } = req.body;
+    const { id, title, image, description, active, category_ids } = req.body;
     try {
-        db.prepare(
-            'INSERT INTO products (id, category, title, image, description, active) VALUES (?, ?, ?, ?, ?, ?)'
-        ).run(id, category, title, image, description, active === undefined ? 1 : active);
+        const transaction = db.transaction(() => {
+            db.prepare('INSERT INTO products (id, title, image, description, active) VALUES (?, ?, ?, ?, ?)')
+              .run(id, title, image, description, active !== undefined ? active : 1);
+            
+            if (category_ids && Array.isArray(category_ids)) {
+                const insertLink = db.prepare('INSERT INTO product_categories (product_id, category_id, display_order) VALUES (?, ?, ?)');
+                category_ids.forEach(cat => insertLink.run(id, cat.id, cat.order || 0));
+            }
+        });
+        transaction();
         res.status(201).json({ message: 'Product created' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// Admin: Update Product
 app.put('/api/admin/products/:id', authenticateToken, (req, res) => {
     const { id } = req.params;
-    const { category, title, image, description, active } = req.body;
+    const { title, image, description, active, category_ids } = req.body;
     try {
-        db.prepare(
-            'UPDATE products SET category = ?, title = ?, image = ?, description = ?, active = ? WHERE id = ?'
-        ).run(category, title, image, description, active, id);
+        const transaction = db.transaction(() => {
+            db.prepare('UPDATE products SET title = ?, image = ?, description = ?, active = ? WHERE id = ?')
+              .run(title, image, description, active, id);
+            
+            db.prepare('DELETE FROM product_categories WHERE product_id = ?').run(id);
+            if (category_ids && Array.isArray(category_ids)) {
+                const insertLink = db.prepare('INSERT INTO product_categories (product_id, category_id, display_order) VALUES (?, ?, ?)');
+                category_ids.forEach(cat => insertLink.run(id, cat.id, cat.order || 0));
+            }
+        });
+        transaction();
         res.json({ message: 'Product updated' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// Admin: Delete Product
 app.delete('/api/admin/products/:id', authenticateToken, (req, res) => {
-    const { id } = req.params;
     try {
-        db.prepare('DELETE FROM products WHERE id = ?').run(id);
+        db.prepare('DELETE FROM products WHERE id = ?').run(req.params.id);
         res.json({ message: 'Product deleted' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// Admin: Upload Image
+app.post('/api/admin/categories', authenticateToken, (req, res) => {
+    const { name } = req.body;
+    try {
+        db.prepare('INSERT INTO categories (name) VALUES (?)').run(name);
+        res.status(201).json({ message: 'Category created' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.delete('/api/admin/categories/:id', authenticateToken, (req, res) => {
+    const { id } = req.params;
+    try {
+        const cat = db.prepare('SELECT is_system FROM categories WHERE id = ?').get(id);
+        if (cat && cat.is_system) return res.status(403).json({ message: 'System category cannot be deleted' });
+        
+        db.prepare('DELETE FROM categories WHERE id = ?').run(id);
+        res.json({ message: 'Category deleted' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/admin/settings', authenticateToken, (req, res) => {
+    const { settings } = req.body;
+    try {
+        const upsert = db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)');
+        for (const [key, value] of Object.entries(settings)) upsert.run(key, value);
+        res.json({ message: 'Settings updated' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 app.post('/api/admin/upload', authenticateToken, upload.single('image'), (req, res) => {
     if (!req.file) return res.status(400).send('No file uploaded.');
     res.json({ url: `/uploads/${req.file.filename}` });
 });
+
+app.listen(PORT, HOST, () => console.log(`Backend running on http://${HOST}:${PORT}`));
