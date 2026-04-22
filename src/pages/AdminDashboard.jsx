@@ -15,9 +15,7 @@ import {
   Layers,
   X,
   Loader2,
-  GripVertical,
-  ChevronDown,
-  ChevronUp
+  GripVertical
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -93,7 +91,6 @@ const AdminDashboard = () => {
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
 
-    // Prepare API call
     const updates = items.map((item, index) => ({
         id: item.id,
         order: index + 1
@@ -252,11 +249,21 @@ const AdminDashboard = () => {
                 <h1 className="text-4xl font-black mb-2">Ürün Kataloğu</h1>
                 <p className="text-slate-500 font-medium text-lg">Kategorileri yönetin ve ürünleri sürükleyerek sıralayın.</p>
               </div>
-              <div className="flex gap-4">
+              <div className="flex items-center gap-4">
                   <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm flex gap-2">
                       <input value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="Yeni kategori..." className="bg-slate-50 border-none rounded-xl px-4 py-2 focus:ring-2 ring-clinical-500 transition-all outline-none" />
                       <button onClick={handleAddCategory} className="bg-slate-900 text-white px-4 py-2 rounded-xl font-black text-sm uppercase tracking-wider">Kategori Ekle</button>
                   </div>
+                  <button 
+                    onClick={() => {
+                        setIsEditing(null);
+                        resetProductForm();
+                        setShowForm(true);
+                    }}
+                    className="bg-clinical-600 hover:bg-clinical-500 text-white px-8 py-4 rounded-2xl font-black flex items-center gap-2 shadow-xl shadow-clinical-600/20 transition-all transform hover:-translate-y-1 active:scale-95"
+                  >
+                    <Plus size={24} /> ÜRÜN EKLE
+                  </button>
               </div>
             </div>
 
@@ -279,7 +286,6 @@ const AdminDashboard = () => {
                          <span className="bg-slate-200 text-slate-600 px-3 py-1 rounded-full text-xs font-black">{categoryProducts.length} ÜRÜN</span>
                       </div>
                       <div className="flex gap-2">
-                        <button onClick={() => { setIsEditing(null); setFormData({ ...formData, category_ids: [{ id: category.id, order: 0 }] }); setShowForm(true); }} className="flex items-center gap-2 bg-clinical-600 text-white px-4 py-2 rounded-xl font-bold text-sm shadow-md hover:bg-clinical-500 transition-all"><Plus size={16} /> ÜRÜN EKLE</button>
                         {!category.is_system && <button onClick={() => handleDeleteCategory(category.id)} className="p-2 text-slate-400 hover:text-red-500 transition-colors"><Trash2 size={20} /></button>}
                       </div>
                     </div>
@@ -304,7 +310,7 @@ const AdminDashboard = () => {
                                                                 {product.active ? <Eye size={14} /> : <EyeOff size={14} />} {product.active ? 'AKTİF' : 'GİZLİ'}
                                                             </button>
                                                             <button onClick={() => handleEdit(product)} className="p-3 text-slate-400 hover:text-clinical-600 hover:bg-clinical-50 rounded-xl transition-all"><Edit2 size={18} /></button>
-                                                            <button onClick={() => handleDelete(product.id)} className="p-3 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"><Trash2 size={18} /></button>
+                                                            <button onClick={() => handleDelete(product.id)} className="p-3 text-slate-400 hover:text-red-500 hover:bg-red-xl transition-all"><Trash2 size={18} /></button>
                                                         </div>
                                                     </div>
                                                 )}
