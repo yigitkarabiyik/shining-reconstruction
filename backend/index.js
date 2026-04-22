@@ -55,7 +55,15 @@ app.get('/api/products', (req, res) => {
             params.push(category);
         }
 
-        query += ` GROUP BY p.id ORDER BY pc.display_order ASC`;
+        query += ` GROUP BY p.id`;
+        
+        // Sorting logic: if a category filter is applied, sort by that category's display_order
+        if (category) {
+            query += ` ORDER BY (SELECT display_order FROM product_categories pc2 JOIN categories c2 ON pc2.category_id = c2.id WHERE pc2.product_id = p.id AND c2.name = ?) ASC`;
+            params.push(category);
+        } else {
+            query += ` ORDER BY p.id ASC`;
+        }
         
         const rows = db.prepare(query).all(...params);
         res.json(rows);

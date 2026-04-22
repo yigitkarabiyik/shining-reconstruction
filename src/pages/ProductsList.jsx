@@ -11,13 +11,19 @@ const ProductsList = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [prodRes, catRes] = await Promise.all([
-          fetch('/api/products'),
-          fetch('/api/categories')
-        ]);
-        
-        if (prodRes.ok) setProducts(await prodRes.json());
-        if (catRes.ok) setCategories(await catRes.json());
+        // Fetch categories first to then fetch sorted products for each
+        const catRes = await fetch('/api/categories');
+        if (catRes.ok) {
+          const cats = await catRes.json();
+          setCategories(cats);
+
+          // Now fetch ALL products. The backend GROUP_CONCAT might not be enough for perfect per-category sorting
+          // in a single global fetch. Let's get them and sort them on frontend based on the category_data
+          const prodRes = await fetch('/api/products');
+          if (prodRes.ok) {
+            setProducts(await prodRes.json());
+          }
+        }
       } catch (err) {
         console.error('Fetch error:', err);
       } finally {
@@ -27,14 +33,25 @@ const ProductsList = () => {
     fetchData();
   }, []);
 
-  // Filter out "Ana Sayfa" and empty categories
-  const displayCategories = categories.filter(cat => 
-    cat.name !== 'Ana Sayfa' && 
-    products.some(p => {
+  // Helper to get products for a specific category, sorted by that category's display_order
+  const getSortedProductsForCategory = (catId) => {
+    return products
+      .filter(p => {
         if (!p.category_data) return false;
         const ids = p.category_data.split(',').map(item => item.split(':')[0]);
-        return ids.includes(cat.id.toString());
-    })
+        return ids.includes(catId.toString());
+      })
+      .sort((a, b) => {
+        const orderA = parseInt(a.category_data.split(',').find(s => s.startsWith(catId + ':')).split(':')[1]) || 0;
+        const orderB = parseInt(b.category_data.split(',').find(s => s.startsWith(catId + ':')).split(':')[1]) || 0;
+        return orderA - orderB;
+      });
+  };
+
+  // Filter categories to show only those that are NOT "Ana Sayfa" and HAVE products
+  const displayCategories = categories.filter(cat => 
+    cat.name !== 'Ana Sayfa' && 
+    getSortedProductsForCategory(cat.id).length > 0
   );
 
   return (
@@ -60,11 +77,7 @@ const ProductsList = () => {
           </div>
         ) : (
           displayCategories.map((category, catIdx) => {
-            const categoryProducts = products.filter((p) => {
-                if (!p.category_data) return false;
-                const ids = p.category_data.split(',').map(item => item.split(':')[0]);
-                return ids.includes(category.id.toString());
-            });
+            const categoryProducts = getSortedProductsForCategory(category.id);
 
             return (
               <div key={category.id} className="mb-24">
@@ -84,7 +97,7 @@ const ProductsList = () => {
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                   {categoryProducts.map((product, pIdx) => (
                     <ProductCard
-                      key={product.id}
+                      key={`${category.id}-${product.id}`}
                       {...product}
                       delay={pIdx * 0.05}
                     />
