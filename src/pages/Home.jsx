@@ -3,16 +3,17 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { MessageCircle, CheckCircle2, User, ChevronRight, Loader2 } from 'lucide-react';
 import Hero from '../components/Hero';
+import { useLead } from '../context/LeadContext';
 
 const Home = () => {
   const [products, setProducts] = useState([]);
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
+  const { openLeadModal } = useLead();
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Fetch only products in 'Ana Sayfa' category
         const [prodRes, setRes] = await Promise.all([
           fetch('/api/products?category=Ana%20Sayfa'),
           fetch('/api/settings')
@@ -97,12 +98,20 @@ const Home = () => {
                     <p className="text-slate-400 text-sm leading-relaxed mb-8 flex-grow">
                       {product.description}
                     </p>
-                    <Link
-                      to={`/urun/${product.id}`}
-                      className="inline-flex items-center gap-2 text-clinical-400 font-bold hover:text-white transition-colors group/link"
-                    >
-                      Detaylar <ChevronRight size={16} className="group-hover/link:translate-x-1 transition-transform" />
-                    </Link>
+                    <div className="flex flex-col gap-3 w-full">
+                        <Link
+                        to={`/urun/${product.id}`}
+                        className="inline-flex items-center justify-center gap-2 text-clinical-400 font-bold hover:text-white transition-colors group/link"
+                        >
+                        Detaylar <ChevronRight size={16} className="group-hover/link:translate-x-1 transition-transform" />
+                        </Link>
+                        <button
+                        onClick={() => openLeadModal(product.title)}
+                        className="bg-white/10 hover:bg-clinical-600 text-white py-3 rounded-xl font-bold text-xs transition-all uppercase tracking-widest"
+                        >
+                        Hızlı Bilgi
+                        </button>
+                    </div>
                   </div>
                 </motion.div>
               ))}

@@ -15,7 +15,12 @@ import {
   Layers,
   X,
   Loader2,
-  GripVertical
+  GripVertical,
+  Inbox,
+  Calendar,
+  Phone,
+  User as UserIcon,
+  Tag
 } from 'lucide-react';
 
 const AdminDashboard = () => {
@@ -23,6 +28,7 @@ const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState('products');
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [leads, setLeads] = useState([]);
   const [siteSettings, setSiteSettings] = useState({});
   const [loading, setLoading] = useState(true);
   
@@ -43,15 +49,17 @@ const AdminDashboard = () => {
     setLoading(true);
     try {
       const headers = { 'Authorization': `Bearer ${token}` };
-      const [prodRes, catRes, setRes] = await Promise.all([
+      const [prodRes, catRes, setRes, leadRes] = await Promise.all([
         fetch('/api/admin/products', { headers }),
         fetch('/api/categories'),
-        fetch('/api/settings')
+        fetch('/api/settings'),
+        fetch('/api/admin/leads', { headers })
       ]);
 
       if (prodRes.ok) setProducts(await prodRes.json());
       if (catRes.ok) setCategories(await catRes.json());
       if (setRes.ok) setSiteSettings(await setRes.json());
+      if (leadRes.ok) setLeads(await leadRes.json());
     } catch (err) {
       console.error('Data fetch error');
     } finally {
@@ -234,6 +242,10 @@ const AdminDashboard = () => {
           <button onClick={() => setActiveTab('products')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${activeTab === 'products' ? 'bg-clinical-600 shadow-lg shadow-clinical-900/20' : 'hover:bg-white/5 text-slate-400'}`}>
             <Package size={20} /> Katalog & Sıra
           </button>
+          <button onClick={() => setActiveTab('leads')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${activeTab === 'leads' ? 'bg-clinical-600 shadow-lg shadow-clinical-900/20' : 'hover:bg-white/5 text-slate-400'}`}>
+            <Inbox size={20} /> Gelen Talepler
+            {leads.length > 0 && <span className="ml-auto bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full">{leads.length}</span>}
+          </button>
           <button onClick={() => setActiveTab('site-settings')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${activeTab === 'site-settings' ? 'bg-clinical-600 shadow-lg shadow-clinical-900/20' : 'hover:bg-white/5 text-slate-400'}`}>
             <SettingsIcon size={20} /> Site Ayarları
           </button>
@@ -326,6 +338,67 @@ const AdminDashboard = () => {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'leads' && (
+          <div className="max-w-6xl mx-auto">
+            <h1 className="text-4xl font-black mb-2">Gelen Talepler (Leads)</h1>
+            <p className="text-slate-500 font-medium text-lg mb-12">Sitedeki formlar üzerinden gelen tüm talepler.</p>
+            
+            <div className="bg-white rounded-[2.5rem] border border-slate-200 shadow-sm overflow-hidden">
+                <table className="w-full text-left">
+                    <thead className="bg-slate-50 border-b">
+                        <tr>
+                            <th className="px-8 py-5 text-xs font-black text-slate-400 uppercase">Tarih</th>
+                            <th className="px-8 py-5 text-xs font-black text-slate-400 uppercase">Müşteri</th>
+                            <th className="px-8 py-5 text-xs font-black text-slate-400 uppercase">Telefon</th>
+                            <th className="px-8 py-5 text-xs font-black text-slate-400 uppercase">Bağlam (Ürün)</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                        {leads.map(lead => (
+                            <tr key={lead.id} className="hover:bg-slate-50/50 transition-colors">
+                                <td className="px-8 py-6">
+                                    <div className="flex items-center gap-2 text-slate-500 font-medium">
+                                        <Calendar size={14} />
+                                        {new Date(lead.created_at).toLocaleDateString('tr-TR')} 
+                                        <span className="text-[10px] bg-slate-100 px-2 py-0.5 rounded text-slate-400">{new Date(lead.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span>
+                                    </div>
+                                </td>
+                                <td className="px-8 py-6">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 bg-clinical-50 text-clinical-600 rounded-full flex items-center justify-center font-black">
+                                            {lead.first_name?.[0]}{lead.last_name?.[0]}
+                                        </div>
+                                        <div>
+                                            <div className="font-bold text-slate-900">{lead.first_name} {lead.last_name}</div>
+                                            <div className="text-[10px] text-slate-400 uppercase font-black tracking-widest">{lead.source}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td className="px-8 py-6">
+                                    <a href={`tel:${lead.phone}`} className="flex items-center gap-2 text-clinical-600 font-bold hover:underline">
+                                        <Phone size={14} />
+                                        {lead.phone}
+                                    </a>
+                                </td>
+                                <td className="px-8 py-6">
+                                    <div className="flex items-center gap-2 text-slate-700 font-bold bg-slate-50 px-4 py-2 rounded-xl border border-slate-100 inline-flex">
+                                        <Tag size={14} className="text-clinical-400" />
+                                        {lead.product_context}
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                        {leads.length === 0 && (
+                            <tr>
+                                <td colSpan="4" className="px-8 py-20 text-center text-slate-400 italic">Henüz bir talep gelmedi.</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
             </div>
           </div>
         )}

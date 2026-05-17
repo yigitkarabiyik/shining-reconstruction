@@ -7,7 +7,7 @@ const dbPath = path.resolve(__dirname, process.env.DB_PATH || 'data/database.sql
 function initDb() {
     const db = new Database(dbPath);
 
-    // 1. Categories table - Ensure is_system exists
+    // 1. Categories table
     db.exec(`
         CREATE TABLE IF NOT EXISTS categories (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -16,43 +16,22 @@ function initDb() {
         );
     `);
 
-    // Add is_system to categories if it's an old table missing it
+    // Ensure is_system exists for older databases
     const catCols = db.prepare("PRAGMA table_info(categories)").all().map(c => c.name);
     if (!catCols.includes('is_system')) {
         db.exec("ALTER TABLE categories ADD COLUMN is_system INTEGER DEFAULT 0");
     }
 
-    // 2. Products table (Safe Migration)
-    const tableInfo = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='products'").get();
-    if (tableInfo) {
-        const columns = db.prepare("PRAGMA table_info(products)").all().map(c => c.name);
-        // If it has the old 'category' column, we need to migrate
-        if (columns.includes('category')) {
-            db.exec(`
-                CREATE TABLE products_new (
-                    id TEXT PRIMARY KEY,
-                    title TEXT NOT NULL,
-                    image TEXT NOT NULL,
-                    description TEXT NOT NULL,
-                    active INTEGER DEFAULT 1
-                );
-                INSERT OR IGNORE INTO products_new (id, title, image, description, active) 
-                SELECT id, title, image, description, active FROM products;
-                DROP TABLE products;
-                ALTER TABLE products_new RENAME TO products;
-            `);
-        }
-    } else {
-        db.exec(`
-            CREATE TABLE products (
-                id TEXT PRIMARY KEY,
-                title TEXT NOT NULL,
-                image TEXT NOT NULL,
-                description TEXT NOT NULL,
-                active INTEGER DEFAULT 1
-            );
-        `);
-    }
+    // 2. Products table
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS products (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            image TEXT NOT NULL,
+            description TEXT NOT NULL,
+            active INTEGER DEFAULT 1
+        );
+    `);
 
     // 3. Product to Categories (Join Table)
     db.exec(`
@@ -66,7 +45,20 @@ function initDb() {
         );
     `);
 
-    // 4. Settings table
+    // 4. Leads table (New)
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS leads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            first_name TEXT,
+            last_name TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            product_context TEXT,
+            source TEXT DEFAULT 'Website',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+    `);
+
+    // 5. Settings table
     db.exec(`
         CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,
@@ -74,7 +66,7 @@ function initDb() {
         );
     `);
 
-    // 5. Users table
+    // 6. Users table
     db.exec(`
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Activity, MessageCircle, Menu, X } from 'lucide-react';
+import { useLead } from '../context/LeadContext';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
+  const { openLeadModal } = useLead();
 
   const navItems = [
     {
@@ -27,7 +29,7 @@ const Navbar = () => {
         <div className="w-8 h-8 bg-clinical-600 rounded-lg flex items-center justify-center">
           <Activity className="text-white w-5 h-5" />
         </div>
-        <span className="text-xl font-bold text-clinical-900 tracking-tight">
+        <span className="text-xl font-bold text-clinical-900 tracking-tight text-nowrap">
           SHINING <span className="text-clinical-600">3D</span>
           <span className="text-clinical-400 font-light mx-2">|</span>
           <span className="text-clinical-800">IDEALDENT</span>
@@ -49,15 +51,13 @@ const Navbar = () => {
       </div>
 
       <div className="flex items-center gap-4">
-        <a
-          href="https://wa.me/905309388788"
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          onClick={() => openLeadModal('Genel İletişim')}
           className="hidden sm:flex bg-clinical-600 text-white px-5 py-2 rounded-full text-sm font-semibold hover:bg-clinical-700 transition-all shadow-lg shadow-clinical-200 items-center gap-2"
         >
           <MessageCircle size={16} />
           İletişime Geç
-        </a>
+        </button>
         <button
           className="md:hidden text-clinical-900"
           onClick={() => setIsOpen(!isOpen)}
@@ -67,7 +67,7 @@ const Navbar = () => {
       </div>
 
       {isOpen && (
-        <div className="absolute top-full left-0 w-full bg-white border-b border-clinical-100 p-6 flex flex-col gap-4 md:hidden">
+        <div className="absolute top-full left-0 w-full bg-white border-b border-clinical-100 p-6 flex flex-col gap-4 md:hidden shadow-xl">
           {navItems.map(item => (
             item.href.startsWith("#") ? (
               <a
@@ -89,12 +89,12 @@ const Navbar = () => {
               </Link>
             )
           ))}
-          <a
-            href="https://wa.me/905309388788"
+          <button
+            onClick={() => { setIsOpen(false); openLeadModal('Genel İletişim'); }}
             className="bg-clinical-600 text-white px-5 py-3 rounded-xl text-center font-semibold"
           >
             İletişime Geç
-          </a>
+          </button>
         </div>
       )}
     </nav>

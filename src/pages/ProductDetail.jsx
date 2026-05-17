@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ChevronLeft, Award, CheckCircle2, MessageCircle, Loader2 } from 'lucide-react';
+import { useLead } from '../context/LeadContext';
 
 const ProductDetail = () => {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { openLeadModal } = useLead();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -98,7 +100,7 @@ const ProductDetail = () => {
           >
             <div>
               <span className="inline-block px-4 py-1.5 mb-4 text-xs font-bold tracking-widest text-clinical-600 uppercase bg-clinical-50 rounded-full border border-clinical-100">
-                {product.category}
+                {product.category_names?.split(',')[0] || 'Shining 3D'}
               </span>
               <h1 className="text-5xl font-black text-slate-900 mb-6">
                 {product.title}
@@ -142,14 +144,12 @@ const ProductDetail = () => {
                   </p>
                 </div>
               </div>
-              <a
-                href="https://wa.me/905309388788"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative z-10 w-full md:w-auto bg-clinical-600 text-white px-10 py-5 rounded-2xl font-bold hover:bg-clinical-500 transition-all text-center shadow-xl"
+              <button
+                onClick={() => openLeadModal(product.title)}
+                className="relative z-10 w-full md:w-auto bg-clinical-600 text-white px-10 py-5 rounded-2xl font-bold hover:bg-clinical-500 transition-all text-center shadow-xl uppercase tracking-widest"
               >
                 Bilgi Al
-              </a>
+              </button>
             </div>
           </motion.div>
         </div>

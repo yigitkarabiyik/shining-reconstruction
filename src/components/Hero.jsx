@@ -1,16 +1,25 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { MessageCircle, Play, ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
-
-import heroImage from '../assets/hero-shining.jpg';
+import { useLead } from '../context/LeadContext';
 
 const Hero = () => {
+  const [settings, setSettings] = useState({});
+  const { openLeadModal } = useLead();
+
+  useEffect(() => {
+    fetch('/api/settings')
+      .then(res => res.json())
+      .then(data => setSettings(data))
+      .catch(err => console.error(err));
+  }, []);
+
   return (
     <section id="hero" className="relative pt-32 pb-20 px-6 min-h-screen flex flex-col items-center justify-center overflow-hidden">
       <div className="absolute inset-0 z-0">
         <img
-          src={heroImage}
+          src={settings.hero_image}
           alt="Shining 3D Hero"
           className="w-full h-full object-cover opacity-80"
         />
@@ -51,10 +60,8 @@ const Hero = () => {
         </p>
 
         <div className="flex flex-col sm:flex-row gap-6">
-          <a
-            href="https://wa.me/c/905309388788"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            onClick={() => openLeadModal('WhatsApp Kataloğu')}
             className="bg-clinical-600 text-white px-10 py-5 rounded-2xl text-xl font-bold hover:bg-clinical-500 transition-all shadow-2xl shadow-clinical-950/20 flex items-center justify-center gap-3 group"
           >
             <MessageCircle size={28} />
@@ -65,7 +72,7 @@ const Hero = () => {
             >
               →
             </motion.span>
-          </a>
+          </button>
           <Link
             to="/urunler"
             className="bg-white/10 text-white backdrop-blur-md border border-white/20 px-10 py-5 rounded-2xl text-xl font-bold hover:bg-white/20 transition-all flex items-center justify-center gap-3"

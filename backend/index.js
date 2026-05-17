@@ -57,7 +57,6 @@ app.get('/api/products', (req, res) => {
 
         query += ` GROUP BY p.id`;
         
-        // Sorting logic: if a category filter is applied, sort by that category's display_order
         if (category) {
             query += ` ORDER BY (SELECT display_order FROM product_categories pc2 JOIN categories c2 ON pc2.category_id = c2.id WHERE pc2.product_id = p.id AND c2.name = ?) ASC`;
             params.push(category);
@@ -91,6 +90,40 @@ app.get('/api/settings', (req, res) => {
     }
 });
 
+// Lead Submission (Public)
+app.post('/api/leads', async (req, res) => {
+    const { firstName, lastName, phone, productContext } = req.body;
+    
+    try {
+        // 1. Save to DB
+        db.prepare(`
+            INSERT INTO leads (first_name, last_name, phone, product_context) 
+            VALUES (?, ?, ?, ?)
+        `).run(firstName, lastName, phone, productContext);
+
+        // 2. Forward to Zoho
+        const ZOHO_FORM_URL = 'https://forms.zohopublic.com/dealdent1/form/ShiningcomLeadFormu/formperma/_npkMYJxs7MZlFanAD9lfHG2UAHM6la_nQf01-sCxLg/htmlRecords/submit';
+        
+        const formData = new URLSearchParams();
+        formData.append('SingleLine1', firstName || '');
+        formData.append('SingleLine', lastName);
+        formData.append('PhoneNumber_countrycode', phone);
+        formData.append('Dropdown', 'Web-Chat'); // Source as defined in Zoho form
+        // Context info if needed can be sent to a specific field or appended
+        
+        // Forwarding using node's native fetch (Node 18+)
+        fetch(ZOHO_FORM_URL, {
+            method: 'POST',
+            body: formData,
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+        }).catch(err => console.error('Zoho Forward Error:', err));
+
+        res.status(201).json({ message: 'Lead received successfully' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // --- AUTH ---
 
 app.post('/api/auth/login', async (req, res) => {
@@ -108,6 +141,16 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // --- ADMIN ENDPOINTS ---
+
+// Lead Management
+app.get('/api/admin/leads', authenticateToken, (req, res) => {
+    try {
+        const rows = db.prepare('SELECT * FROM leads ORDER BY created_at DESC').all();
+        res.json(rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 
 app.get('/api/admin/products', authenticateToken, (req, res) => {
     try {
