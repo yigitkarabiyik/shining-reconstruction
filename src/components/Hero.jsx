@@ -65,7 +65,7 @@ const Hero = () => {
             className="bg-clinical-600 text-white px-10 py-5 rounded-2xl text-xl font-bold hover:bg-clinical-500 transition-all shadow-2xl shadow-clinical-950/20 flex items-center justify-center gap-3 group"
           >
             <MessageCircle size={28} />
-            WhatsApp Kataloğu
+            İletişime Geç
             <motion.span
               animate={{ x: [0, 5, 0] }}
               transition={{ repeat: Infinity, duration: 1.5 }}
@@ -78,7 +78,7 @@ const Hero = () => {
             className="bg-white/10 text-white backdrop-blur-md border border-white/20 px-10 py-5 rounded-2xl text-xl font-bold hover:bg-white/20 transition-all flex items-center justify-center gap-3"
           >
             <Play size={24} fill="currentColor" />
-            Kataloğu Keşfet
+            Ürünleri Keşfet
           </Link>
         </div>
       </motion.div>
