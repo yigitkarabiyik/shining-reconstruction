@@ -34,9 +34,12 @@ const LeadModal = () => {
           setSubmitted(false);
           setFormData({ firstName: '', lastName: '', phone: '' });
         }, 3000);
+      } else {
+        const errorData = await response.json();
+        alert(errorData.message || 'Bir hata oluştu, lütfen tekrar deneyin.');
       }
     } catch (err) {
-      alert('Bir hata oluştu, lütfen tekrar deneyin.');
+      alert('Bağlantı hatası, lütfen tekrar deneyin.');
     } finally {
       setLoading(false);
     }
@@ -149,9 +152,6 @@ const LeadModal = () => {
                       )}
                     </button>
                     
-                    <p className="text-[10px] text-slate-400 text-center mt-6 uppercase tracking-tighter">
-                      Verileriniz güvenle saklanır ve CRM sistemimize iletilir.
-                    </p>
                   </form>
                 </>
               )}
