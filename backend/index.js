@@ -5,6 +5,8 @@ const path = require('path');
 const multer = require('multer');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const { initDb } = require('./db');
 
 const app = express();
@@ -12,8 +14,42 @@ const HOST = '0.0.0.0';
 const PORT = process.env.PORT || 5000;
 const SECRET_KEY = process.env.JWT_SECRET || 'REDACTED';
 
+// --- SECURITY MIDDLEWARE ---
+
+// 1. Helmet for secure HTTP headers
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" }, // Allow images to be loaded from frontend
+    contentSecurityPolicy: false, // Disabled for easier integration with React during dev/test
+}));
+
+// 2. Rate Limiting
+const generalLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100, // Limit each IP to 100 requests per window
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Too many requests, please try again later.' }
+});
+
+const leadLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 5, // Limit each IP to 5 leads per hour to prevent Zoho/DB spam
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Lead limit exceeded. Please contact us directly via WhatsApp.' }
+});
+
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 10, // Limit 10 attempts
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Too many login attempts. Try again in 15 minutes.' }
+});
+
 app.use(cors());
 app.use(express.json());
+app.use(generalLimiter);
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 const storage = multer.diskStorage({
@@ -90,28 +126,28 @@ app.get('/api/settings', (req, res) => {
     }
 });
 
-// Lead Submission (Public)
-app.post('/api/leads', async (req, res) => {
+// Lead Submission (Protected with leadLimiter)
+app.post('/api/leads', leadLimiter, async (req, res) => {
     const { firstName, lastName, phone, productContext } = req.body;
     
+    // Basic Server-side Validation
+    if (!lastName || !phone) {
+        return res.status(400).json({ message: 'Last name and phone are required' });
+    }
+
     try {
-        // 1. Save to DB
         db.prepare(`
             INSERT INTO leads (first_name, last_name, phone, product_context) 
             VALUES (?, ?, ?, ?)
         `).run(firstName, lastName, phone, productContext);
 
-        // 2. Forward to Zoho
         const ZOHO_FORM_URL = 'https://forms.zohopublic.com/dealdent1/form/ShiningcomLeadFormu/formperma/_npkMYJxs7MZlFanAD9lfHG2UAHM6la_nQf01-sCxLg/htmlRecords/submit';
-        
         const formData = new URLSearchParams();
         formData.append('SingleLine1', firstName || '');
         formData.append('SingleLine', lastName);
         formData.append('PhoneNumber_countrycode', phone);
-        formData.append('Dropdown', 'Web-Chat'); // Source as defined in Zoho form
-        // Context info if needed can be sent to a specific field or appended
+        formData.append('Dropdown', 'Web-Chat');
         
-        // Forwarding using node's native fetch (Node 18+)
         fetch(ZOHO_FORM_URL, {
             method: 'POST',
             body: formData,
@@ -126,7 +162,7 @@ app.post('/api/leads', async (req, res) => {
 
 // --- AUTH ---
 
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', loginLimiter, async (req, res) => {
     const { username, password } = req.body;
     try {
         const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
@@ -142,7 +178,6 @@ app.post('/api/auth/login', async (req, res) => {
 
 // --- ADMIN ENDPOINTS ---
 
-// Lead Management
 app.get('/api/admin/leads', authenticateToken, (req, res) => {
     try {
         const rows = db.prepare('SELECT * FROM leads ORDER BY created_at DESC').all();
