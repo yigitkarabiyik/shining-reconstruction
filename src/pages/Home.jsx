@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { MessageCircle, CheckCircle2, User, ChevronRight, Loader2 } from 'lucide-react';
+import { Helmet } from 'react-helmet-async';
 import Hero from '../components/Hero';
 import { useLead } from '../context/LeadContext';
 
@@ -18,7 +19,7 @@ const Home = () => {
           fetch('/api/products?category=Ana%20Sayfa'),
           fetch('/api/settings')
         ]);
-        if (prodRes.ok) setProducts(await prodRes.json());
+        if (prodRes.ok) setProducts(await prodRes.ok ? await prodRes.json() : []);
         if (setRes.ok) setSettings(await setRes.json());
       } catch (err) {
         console.error('Fetch error:', err);
@@ -31,6 +32,12 @@ const Home = () => {
 
   return (
     <main>
+      <Helmet>
+        <title>Shining 3D Dental Türkiye | İdeal Ekosistem ve Dijital Diş Hekimliği</title>
+        <meta name="description" content="Shining 3D Dental Türkiye yetkili ortağı Idealdent ile dijital diş hekimliğinde devrim. Ağız içi tarayıcılar, 3D yazıcılar ve tam entegre klinik çözümleri." />
+        <meta name="keywords" content="shining 3d, dental tarayıcı, ağız içi tarayıcı, aoralscan, accufab, dijital diş hekimliği, idealdent" />
+      </Helmet>
+
       <Hero />
 
       {/* Ecosystem Section */}
@@ -215,7 +222,7 @@ const Home = () => {
               Idealdent ile Dijital Dönüşüm
             </h2>
             <p className="text-xl text-slate-600 mb-8 leading-relaxed">
-              Idealdent, 20 yılı aşkın tecrübesiyle Türkiye'nin önde gelen dijital diş hekimliği çözümleri sağlayıcısıdır. Shining 3D Dental'in stratejik ortağı olarak, kliniğinize sadece cihaz değil, uçtan uca bir gelecek vizyonu getiriyoruz.
+              Idealdent, 20 yılı aşkın tecrübesiyle Türkiye'nin önde gelen dijital diş hekimliği çözümleri sağlayıcısıdır. Shining 3D Dental'in strategic ortağı olarak, kliniğinize sadece cihaz değil, uçtan uca bir gelecek vizyonu getiriyoruz.
             </p>
             <div className="space-y-4 mb-10">
               {["Yetkili Distribütör Güvencesi", "Kapsamlı Teknik Destek ve Eğitim", "Yüksek Hassasiyetli Teknoloji"].map((text, idx) => (

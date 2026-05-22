@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LeadProvider } from './context/LeadContext';
 import Navbar from './components/Navbar';
@@ -69,13 +70,15 @@ function AppContent() {
 
 function App() {
   return (
-    <AuthProvider>
-      <LeadProvider>
-        <Router>
-          <AppContent />
-        </Router>
-      </LeadProvider>
-    </AuthProvider>
+    <HelmetProvider>
+      <AuthProvider>
+        <LeadProvider>
+          <Router>
+            <AppContent />
+          </Router>
+        </LeadProvider>
+      </AuthProvider>
+    </HelmetProvider>
   );
 }
 

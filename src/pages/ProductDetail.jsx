@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ChevronLeft, Award, CheckCircle2, MessageCircle, Loader2 } from 'lucide-react';
+import { Helmet } from 'react-helmet-async';
 import { useLead } from '../context/LeadContext';
 
 const ProductDetail = () => {
@@ -59,6 +60,11 @@ const ProductDetail = () => {
 
   return (
     <div className="min-h-screen bg-white pt-24">
+      <Helmet>
+        <title>{`${product.title} | Shining 3D Dental Türkiye`}</title>
+        <meta name="description" content={`${product.title} hakkında detaylı bilgi, teknik özellikler ve klinik avantajlar. Shining 3D dental çözümleri.`} />
+      </Helmet>
+
       <div className="max-w-7xl mx-auto px-6 py-8">
         <Link
           to="/urunler"

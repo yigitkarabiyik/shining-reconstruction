@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { Helmet } from 'react-helmet-async';
 import ProductCard from '../components/ProductCard';
 import { Loader2 } from 'lucide-react';
 
@@ -11,19 +12,13 @@ const ProductsList = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Fetch categories first to then fetch sorted products for each
-        const catRes = await fetch('/api/categories');
-        if (catRes.ok) {
-          const cats = await catRes.json();
-          setCategories(cats);
-
-          // Now fetch ALL products. The backend GROUP_CONCAT might not be enough for perfect per-category sorting
-          // in a single global fetch. Let's get them and sort them on frontend based on the category_data
-          const prodRes = await fetch('/api/products');
-          if (prodRes.ok) {
-            setProducts(await prodRes.json());
-          }
-        }
+        const [prodRes, catRes] = await Promise.all([
+          fetch('/api/products'),
+          fetch('/api/categories')
+        ]);
+        
+        if (prodRes.ok) setProducts(await prodRes.json());
+        if (catRes.ok) setCategories(await catRes.json());
       } catch (err) {
         console.error('Fetch error:', err);
       } finally {
@@ -33,7 +28,6 @@ const ProductsList = () => {
     fetchData();
   }, []);
 
-  // Helper to get products for a specific category, sorted by that category's display_order
   const getSortedProductsForCategory = (catId) => {
     return products
       .filter(p => {
@@ -48,7 +42,6 @@ const ProductsList = () => {
       });
   };
 
-  // Filter categories to show only those that are NOT "Ana Sayfa" and HAVE products
   const displayCategories = categories.filter(cat => 
     cat.name !== 'Ana Sayfa' && 
     getSortedProductsForCategory(cat.id).length > 0
@@ -56,6 +49,11 @@ const ProductsList = () => {
 
   return (
     <section className="py-32 px-6 bg-slate-50 min-h-screen">
+      <Helmet>
+        <title>Ürün Kataloğu | Shining 3D Dental Türkiye Çözümleri</title>
+        <meta name="description" content="Ağız içi tarayıcılardan 3D yazıcılara kadar Shining 3D'nin en yeni dental teknolojilerini keşfedin. Aoralscan Elite, AccuFab-CEL ve daha fazlası." />
+      </Helmet>
+
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-20">
           <motion.h1
