@@ -36,7 +36,7 @@ const leadLimiter = rateLimit({
     max: 5, // Limit each IP to 5 leads per hour to prevent Zoho/DB spam
     standardHeaders: true,
     legacyHeaders: false,
-    message: { message: 'Lead limit exceeded. Please contact us directly via WhatsApp.' }
+    message: { message: '1 saat sonra yada baska bir cihazdan tekrar deneyin' }
 });
 
 const loginLimiter = rateLimit({
