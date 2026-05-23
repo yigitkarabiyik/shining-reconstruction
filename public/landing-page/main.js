@@ -1,87 +1,53 @@
-// Sayfayı her zaman en üstten başlat
-history.scrollRestoration = 'manual';
-window.scrollTo(0, 0);
-window.addEventListener('load', () => window.scrollTo(0, 0));
 
-// Hero arrow scroll
-document.getElementById('heroArrow')?.addEventListener('click', () => {
-  window.scrollBy({ top: window.innerHeight, behavior: 'smooth' });
-});
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('zohoForm');
+    if (!form) return;
 
-// Nav scroll effect
-const nav = document.getElementById('nav');
-window.addEventListener('scroll', () => {
-  nav.classList.toggle('scrolled', window.scrollY > 60);
-});
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const submitBtn = form.querySelector('.btn-submit');
+        const originalText = submitBtn.innerText;
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Gönderiliyor...';
 
-// Scroll reveal
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      e.target.style.opacity = '1';
-      e.target.style.transform = 'translateY(0)';
-    }
-  });
-}, { threshold: 0.1 });
+        const formData = {
+            firstName: document.getElementById('firstName').value,
+            lastName: document.getElementById('lastName').value,
+            email: document.getElementById('email').value,
+            phone: document.getElementById('phone').value,
+            productContext: document.getElementById('dateChoice').value,
+            source: 'Landing Page'
+        };
 
-document.querySelectorAll('.topic-card, .trainer-card, .schedule-card, .about-grid, .about-stats').forEach(el => {
-  el.style.opacity = '0';
-  el.style.transform = 'translateY(24px)';
-  el.style.transition = 'opacity .55s ease, transform .55s ease';
-  observer.observe(el);
-});
+        try {
+            const response = await fetch('/api/leads', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
 
-// Trainer rows scroll animation
-const trainerObserver = new IntersectionObserver((entries) => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      e.target.classList.add('visible');
-      trainerObserver.unobserve(e.target);
-    }
-  });
-}, { threshold: 0.2 });
-document.querySelectorAll('.trainer-row').forEach((el, i) => {
-  el.style.transitionDelay = `${i * 0.15}s`;
-  trainerObserver.observe(el);
-});
-
-// About visual corner animation
-const aboutVisual = document.querySelector('.about-visual');
-if (aboutVisual) {
-  const visualObserver = new IntersectionObserver((entries) => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        aboutVisual.classList.add('in-view');
-        visualObserver.disconnect();
-      }
-    });
-  }, { threshold: 0.3 });
-  visualObserver.observe(aboutVisual);
-}
-
-// Accordion
-document.querySelectorAll('.acc-header').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const item = btn.parentElement;
-    const isOpen = item.classList.contains('open');
-    document.querySelectorAll('.acc-item').forEach(i => i.classList.remove('open'));
-    if (!isOpen) item.classList.add('open');
-  });
-});
-
-// Date chip click — auto-fill form
-document.querySelectorAll('.btn-outline-light').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    const card = e.target.closest('.schedule-card');
-    const dateText = card?.querySelector('.sc-dates')?.textContent?.trim();
-    const select = document.getElementById('dateChoice');
-    if (dateText && select) {
-      for (const opt of select.options) {
-        if (opt.text.includes(dateText.split('–')[0].trim())) {
-          select.value = opt.value;
-          break;
+            if (response.ok) {
+                // Success UI
+                form.innerHTML = `
+                    <div style="text-align:center; padding: 40px 0;">
+                        <div style="width: 80px; height: 80px; background: #ecfdf5; color: #10b981; border-radius: 50%; display: flex; items-center; justify-content: center; margin: 0 auto 20px;">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </div>
+                        <h3 style="font-size: 24px; font-weight: 900; color: #0f172a; margin-bottom: 10px;">Talebiniz Alındı!</h3>
+                        <p style="color: #64748b; font-weight: 500;">En kısa sürede sizinle iletişime geçeceğiz.</p>
+                    </div>
+                `;
+            } else {
+                const data = await response.json();
+                alert(data.message || 'Bir hata oluştu.');
+                submitBtn.disabled = false;
+                submitBtn.innerText = originalText;
+            }
+        } catch (err) {
+            alert('Bağlantı hatası.');
+            submitBtn.disabled = false;
+            submitBtn.innerText = originalText;
         }
-      }
-    }
-  });
+    });
 });
