@@ -22,8 +22,8 @@ const SECRET_KEY = process.env.JWT_SECRET || 'REDACTED';
 // --- SECURITY MIDDLEWARE ---
 
 app.use(helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" },
-    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" }, // Allow images to be loaded from frontend
+    contentSecurityPolicy: false, // Disabled for easier integration with React during dev/test
 }));
 
 // 2. Rate Limiting
@@ -84,27 +84,27 @@ const db = initDb();
 app.get('/api/products', (req, res) => {
     const { category } = req.query;
     try {
-        let query = \`
+        let query = `
             SELECT p.*, GROUP_CONCAT(c.id || ':' || pc.display_order) as category_data
             FROM products p
             LEFT JOIN product_categories pc ON p.id = pc.product_id
             LEFT JOIN categories c ON pc.category_id = c.id
             WHERE p.active = 1
-        \`;
+        `;
         
         let params = [];
         if (category) {
-            query += \` AND p.id IN (SELECT product_id FROM product_categories pc JOIN categories c ON pc.category_id = c.id WHERE c.name = ?)\`;
+            query += ` AND p.id IN (SELECT product_id FROM product_categories pc JOIN categories c ON pc.category_id = c.id WHERE c.name = ?)`;
             params.push(category);
         }
 
-        query += \` GROUP BY p.id\`;
+        query += ` GROUP BY p.id`;
         
         if (category) {
-            query += \` ORDER BY (SELECT display_order FROM product_categories pc2 JOIN categories c2 ON pc2.category_id = c2.id WHERE pc2.product_id = p.id AND c2.name = ?) ASC\`;
+            query += ` ORDER BY (SELECT display_order FROM product_categories pc2 JOIN categories c2 ON pc2.category_id = c2.id WHERE pc2.product_id = p.id AND c2.name = ?) ASC`;
             params.push(category);
         } else {
-            query += \` ORDER BY p.id ASC\`;
+            query += ` ORDER BY p.id ASC`;
         }
         
         const rows = db.prepare(query).all(...params);
@@ -133,6 +133,7 @@ app.get('/api/settings', (req, res) => {
     }
 });
 
+// Unified Lead Submission
 app.post('/api/leads', leadLimiter, async (req, res) => {
     const { firstName, lastName, email, phone, productContext, source } = req.body;
     
@@ -141,12 +142,14 @@ app.post('/api/leads', leadLimiter, async (req, res) => {
     }
 
     try {
-        db.prepare(\`
+        // 1. Save to DB
+        db.prepare(`
             INSERT INTO leads (first_name, last_name, email, phone, product_context, source) 
             VALUES (?, ?, ?, ?, ?, ?)
-        \`).run(firstName, lastName, email || '', phone, productContext, source || 'Website');
+        `).run(firstName, lastName, email || '', phone, productContext, source || 'Website');
 
-        const ZOHO_URL = 'https://forms.zohopublic.com/dealdent1/form/ShiningcomLeadFormu/formperma/_npkMYJxs7MZlFanAD9lfHG2UAHM6la_nQf01-sCxLg/htmlRecords/submit';
+        // 2. Forward to Zoho based on source
+        let ZOHO_URL = 'https://forms.zohopublic.com/dealdent1/form/ShiningcomLeadFormu/formperma/_npkMYJxs7MZlFanAD9lfHG2UAHM6la_nQf01-sCxLg/htmlRecords/submit';
         const formData = new URLSearchParams();
 
         if (source === 'Landing Page') {
@@ -155,7 +158,7 @@ app.post('/api/leads', leadLimiter, async (req, res) => {
             formData.append('SingleLine1', lastName);
             formData.append('Email', email || '');
             formData.append('PhoneNumber_countrycode', phone);
-            formData.append('Dropdown1', productContext);
+            formData.append('Dropdown1', productContext); // Date choice in landing page context
         } else {
             formData.append('SingleLine1', firstName || '');
             formData.append('SingleLine', lastName);
@@ -175,6 +178,8 @@ app.post('/api/leads', leadLimiter, async (req, res) => {
     }
 });
 
+// --- AUTH ---
+
 app.post('/api/auth/login', loginLimiter, async (req, res) => {
     const { username, password } = req.body;
     try {
@@ -189,6 +194,9 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
     }
 });
 
+// --- ADMIN ENDPOINTS ---
+
+// Lead Management
 app.get('/api/admin/leads', authenticateToken, (req, res) => {
     try {
         const rows = db.prepare('SELECT * FROM leads ORDER BY created_at DESC').all();
@@ -200,13 +208,13 @@ app.get('/api/admin/leads', authenticateToken, (req, res) => {
 
 app.get('/api/admin/products', authenticateToken, (req, res) => {
     try {
-        const rows = db.prepare(\`
+        const rows = db.prepare(`
             SELECT p.*, GROUP_CONCAT(c.id || ':' || pc.display_order) as category_data
             FROM products p
             LEFT JOIN product_categories pc ON p.id = pc.product_id
             LEFT JOIN categories c ON pc.category_id = c.id
             GROUP BY p.id
-        \`).all();
+        `).all();
         res.json(rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -322,7 +330,7 @@ app.post('/api/admin/settings', authenticateToken, (req, res) => {
 
 app.post('/api/admin/upload', authenticateToken, upload.single('image'), (req, res) => {
     if (!req.file) return res.status(400).send('No file uploaded.');
-    res.json({ url: \`/uploads/\${req.file.filename}\` });
+    res.json({ url: `/uploads/${req.file.filename}` });
 });
 
-app.listen(PORT, HOST, () => console.log(\`Backend running on http://\${HOST}:\${PORT}\`));
+app.listen(PORT, HOST, () => console.log(`Backend running on http://${HOST}:${PORT}`));
