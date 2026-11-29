@@ -35,3 +35,10 @@ Thumbs.db
 # Application specific
 backend/uploads/*
 !backend/uploads/.gitkeep
+
+# Sunucu tasimasi (29 Kasim 2026)
+.env*
+!*.example
+*.sqlite*
+backend/data/*
+!backend/data/.gitkeep
