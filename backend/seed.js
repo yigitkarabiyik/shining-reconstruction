@@ -6,8 +6,9 @@ async function seed() {
     const db = initDb();
 
     // 1. Seed Admin User
-    const adminUsername = process.env.ADMIN_USER || 'REDACTED';
-    const adminPassword = process.env.ADMIN_PASS || 'REDACTED';
+    const adminUsername = process.env.ADMIN_USER;
+    const adminPassword = process.env.ADMIN_PASS;
+    if (!adminUsername || !adminPassword) { console.error('HATA: ADMIN_USER ve ADMIN_PASS tanimli olmali.'); process.exit(1); }
     const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
     db.prepare('DELETE FROM users').run();

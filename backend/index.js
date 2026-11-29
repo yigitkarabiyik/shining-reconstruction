@@ -17,7 +17,8 @@ app.set('trust proxy', 1);
 
 const HOST = '0.0.0.0';
 const PORT = process.env.PORT || 5000;
-const SECRET_KEY = process.env.JWT_SECRET || 'REDACTED';
+const SECRET_KEY = process.env.JWT_SECRET;
+if (!SECRET_KEY) { console.error('HATA: JWT_SECRET tanimli degil, uygulama baslatilmadi.'); process.exit(1); }
 
 // --- SECURITY MIDDLEWARE ---
 
